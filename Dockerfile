@@ -64,11 +64,14 @@ COPY --chown=flink:flink --from=build /app/tools/license/licenses-output/license
 COPY --chown=flink:flink --from=build /app/LICENSE ./LICENSE
 COPY --chown=flink:flink docker-entrypoint.sh /
 
-ARG SKIP_OS_UPDATE=true
+ARG SKIP_OS_UPDATE=false
 
-# Updating Debian
-RUN if [ "$SKIP_OS_UPDATE" = "false" ]; then apt-get update; fi
-RUN if [ "$SKIP_OS_UPDATE" = "false" ]; then apt-get upgrade -y; fi
+# Updating Debian to pick up latest OS security patches (e.g. openssl, gnutls).
+RUN if [ "$SKIP_OS_UPDATE" = "false" ]; then \
+      apt-get update && \
+      apt-get upgrade -y && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
 
 ARG DISABLE_JEMALLOC=false
 # Install jemalloc
