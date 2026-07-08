@@ -40,11 +40,15 @@ RUN cd /app/tools/license; mkdir jars; cd jars; \
 # and useradd/groupadd (shadow). jemalloc is optional (see docker-entrypoint.sh).
 # NOTE: pin cgr.dev/chainguard/wolfi-base by digest for reproducible builds.
 FROM cgr.dev/chainguard/wolfi-base
+# JAVA_VERSION is declared before the build stage; re-declare it here so the
+# runtime JRE matches the version the artifacts were built with (CI builds
+# 17 and 21).
+ARG JAVA_VERSION=17
 ARG DISABLE_JEMALLOC=false
-RUN apk add --no-cache openjdk-17-default-jvm bash coreutils shadow && \
+RUN apk add --no-cache openjdk-${JAVA_VERSION}-default-jvm bash coreutils shadow && \
     if [ "$DISABLE_JEMALLOC" = "false" ]; then apk add --no-cache jemalloc; fi && \
     rm -rf /var/cache/apk/*
-ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+ENV JAVA_HOME=/usr/lib/jvm/java-${JAVA_VERSION}-openjdk
 ENV PATH="$JAVA_HOME/bin:$PATH"
 
 ENV FLINK_HOME=/opt/flink
