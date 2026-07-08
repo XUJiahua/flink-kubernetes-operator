@@ -26,10 +26,14 @@ maybe_enable_jemalloc() {
     if [ "${DISABLE_JEMALLOC:-false}" = "false" ]; then
         JEMALLOC_PATH="/usr/lib/$(uname -m)-linux-gnu/libjemalloc.so"
         JEMALLOC_FALLBACK="/usr/lib/x86_64-linux-gnu/libjemalloc.so"
+        # Wolfi/Alpine and other non-multiarch layouts install here.
+        JEMALLOC_GENERIC="/usr/lib/libjemalloc.so.2"
         if [ -f "$JEMALLOC_PATH" ]; then
             export LD_PRELOAD=$LD_PRELOAD:$JEMALLOC_PATH
         elif [ -f "$JEMALLOC_FALLBACK" ]; then
             export LD_PRELOAD=$LD_PRELOAD:$JEMALLOC_FALLBACK
+        elif [ -f "$JEMALLOC_GENERIC" ]; then
+            export LD_PRELOAD=$LD_PRELOAD:$JEMALLOC_GENERIC
         else
             if [ "$JEMALLOC_PATH" = "$JEMALLOC_FALLBACK" ]; then
                 MSG_PATH=$JEMALLOC_PATH

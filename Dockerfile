@@ -35,7 +35,18 @@ RUN cd /app/tools/license; mkdir jars; cd jars; \
     cd ../ && ./collect_license_files.sh ./jars ./licenses-output
 
 # stage
-FROM eclipse-temurin:${JAVA_VERSION}-jre-noble
+# Minimal, hardened Wolfi base (glibc). The runtime only needs a JRE plus the
+# tools used by docker-entrypoint.sh: bash (arrays), uname/basename (coreutils)
+# and useradd/groupadd (shadow). jemalloc is optional (see docker-entrypoint.sh).
+# NOTE: pin cgr.dev/chainguard/wolfi-base by digest for reproducible builds.
+FROM cgr.dev/chainguard/wolfi-base
+ARG DISABLE_JEMALLOC=false
+RUN apk add --no-cache openjdk-17-default-jvm bash coreutils shadow && \
+    if [ "$DISABLE_JEMALLOC" = "false" ]; then apk add --no-cache jemalloc; fi && \
+    rm -rf /var/cache/apk/*
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+ENV PATH="$JAVA_HOME/bin:$PATH"
+
 ENV FLINK_HOME=/opt/flink
 ENV FLINK_PLUGINS_DIR=$FLINK_HOME/plugins
 ENV OPERATOR_VERSION=1.15.0
@@ -63,23 +74,6 @@ COPY --chown=flink:flink --from=build /app/tools/license/licenses-output/NOTICE 
 COPY --chown=flink:flink --from=build /app/tools/license/licenses-output/licenses ./licenses
 COPY --chown=flink:flink --from=build /app/LICENSE ./LICENSE
 COPY --chown=flink:flink docker-entrypoint.sh /
-
-ARG SKIP_OS_UPDATE=false
-
-# Updating Debian to pick up latest OS security patches (e.g. openssl, gnutls).
-RUN if [ "$SKIP_OS_UPDATE" = "false" ]; then \
-      apt-get update && \
-      apt-get upgrade -y && \
-      rm -rf /var/lib/apt/lists/*; \
-    fi
-
-ARG DISABLE_JEMALLOC=false
-# Install jemalloc
-RUN if [ "$DISABLE_JEMALLOC" = "false" ]; then \
-  apt-get update; \
-  apt-get -y install libjemalloc-dev; \
-  rm -rf /var/lib/apt/lists/*; \
-  fi
 
 USER flink
 ENTRYPOINT ["/docker-entrypoint.sh"]
